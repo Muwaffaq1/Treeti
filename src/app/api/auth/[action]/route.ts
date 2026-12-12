@@ -3,7 +3,7 @@ import { maskContact } from '@/lib/contact';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { supabaseServer, authConfigured } from '@/lib/supabase/server';
-import { checkOrigin, failure, json, readBody } from '@/lib/http';
+import { checkOrigin, failure, json, readBody, visitorAddress } from '@/lib/http';
 import { rateLimit } from '@/lib/rate-limit';
 import { readSession, signSession } from '@/lib/session';
 import { contactSchema } from '@/modules/agreements/schema';
@@ -44,7 +44,7 @@ export async function POST(req:Request,{params}:{params:Promise<{action:string}>
       }
       requireEmailDelivery(challenge.contact);
       await rateLimit(`otp-send-contact:${challenge.contact}`,5);
-      await rateLimit(`otp-send-ip:${req.headers.get('x-forwarded-for')||'local'}`,15);
+      await rateLimit(`otp-send-ip:${visitorAddress(req)}`,15);
       const contact=challenge.contact;
       const callback=new URL('/auth/callback',process.env.AHD_APP_URL||req.url).toString();
       const {error}=await supabase.auth.signInWithOtp(contact.includes('@')?{email:contact,options:{shouldCreateUser:!challenge.userId,emailRedirectTo:callback,data:undefined}}:{phone:contact,options:{shouldCreateUser:!challenge.userId}});

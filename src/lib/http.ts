@@ -16,5 +16,7 @@ export function checkOrigin(req:Request){
   const allowed=process.env.NODE_ENV==='production'?[expected]:[expected,'http://localhost:3000','http://127.0.0.1:3000'];
   if(!origin||!allowed.includes(origin))throw new DomainError('ORIGIN_REJECTED',`Open treeti at ${new URL(expected).host} and try again.`,403);
 }
+/** The visitor's address as Cloudflare saw it. `x-forwarded-for` keeps whatever the visitor sent, so it can be faked to dodge a limit. */
+export const visitorAddress=(req:Request)=>req.headers.get('cf-connecting-ip')||'local';
 export async function readBody(req:Request){const text=await req.text();if(text.length>20000)throw new DomainError('REQUEST_TOO_LARGE','Shorten the note or terms and try again.',413);try{return JSON.parse(text);}catch{throw new DomainError('INVALID_JSON','Check the form and try again.',400);}}
 export function idempotencyKey(req:Request){const key=req.headers.get('Idempotency-Key');if(!key||!/^[a-zA-Z0-9_-]{16,100}$/.test(key))throw new DomainError('REQUEST_KEY_REQUIRED','Reload the page and try again.',400);return key;}
