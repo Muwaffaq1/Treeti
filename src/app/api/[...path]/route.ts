@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { database } from '@/lib/database';
-import { checkOrigin, failure, idempotencyKey, json, readBody } from '@/lib/http';
+import { checkOrigin, failure, idempotencyKey, json, readBody, visitorAddress } from '@/lib/http';
 import { getRuntime, currentGrant, type DemoSession } from '@/lib/runtime';
 import { readSession, signSession } from '@/lib/session';
 import { rateLimit } from '@/lib/rate-limit';
@@ -46,7 +46,7 @@ export async function GET(req:Request,{params}:{params:Promise<{path:string[]}>}
   try{
     const {demo,path}=await resolve(params);
     if(path[0]==='invitations'&&path[1]){
-      const token=tokenSchema.parse(path[1]);await rateLimit(`invite:${req.headers.get('x-forwarded-for')||'local'}`,30,demo);
+      const token=tokenSchema.parse(path[1]);await rateLimit(`invite:${visitorAddress(req)}`,30,demo);
       const requestedWorkspace=new URL(req.url).searchParams.get('workspace');
       const workspace=demo?(requestedWorkspace||await findDemoInvitationWorkspace(token)):null;
       const repo=workspace?new DemoRepository(workspace):await invitationRepo(demo);
